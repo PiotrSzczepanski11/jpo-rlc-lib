@@ -1,6 +1,7 @@
 #pragma once
 #include <complex>
 #include "PassiveElement.hpp"
+#include <memory>
 
 namespace ps {
     class Resistor : public PassiveElement{
@@ -24,5 +25,10 @@ namespace ps {
             }
             return isEqualValue(*other_element);
         }
+
+        std::unique_ptr<Element> clone() const override {
+            return std::make_unique<Resistor>(*this);
+        }
+        
     };
 }

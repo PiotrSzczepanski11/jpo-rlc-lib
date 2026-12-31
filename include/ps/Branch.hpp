@@ -5,6 +5,7 @@
 #include <cmath>
 #include <complex>
 #include <cstddef>
+#include <memory>
 
 namespace ps {
 
@@ -15,13 +16,13 @@ namespace ps {
     class Branch : public Element {
     private:
         ConnectionType m_connection_type;
-        std::vector<const Element*> m_elements_collection;
+        std::vector<std::shared_ptr<const Element>> m_elements_collection;
     public:
         Branch() {
             m_connection_type = ConnectionType::Series;
         }
         
-        Branch(ConnectionType con_type, const Element* el1, const Element* el2) {
+        Branch(ConnectionType con_type, std::shared_ptr<const Element> el1, std::shared_ptr<const Element> el2) {
             if (el1 == nullptr){
                 throw std::invalid_argument("the pointer 'el1' is empty");
             }
@@ -42,11 +43,11 @@ namespace ps {
             return m_elements_collection.size();
         }
 
-        void add_element(const Element* el){
+        void add_element(std::shared_ptr<const Element> el){
             if (el == nullptr){
                 throw std::invalid_argument("the pointer is empty");
             }
-            m_elements_collection.push_back(el);
+            m_elements_collection.push_back(std::move(el));
         }
 
         std::complex<double> impedance(double frequency) const override{
@@ -55,7 +56,7 @@ namespace ps {
             }
             if (m_connection_type == ConnectionType::Series){
                 std::complex<double> total{0,0};
-                for (const Element* el : m_elements_collection){
+                for (const auto& el : m_elements_collection){
                     if (el == nullptr){
                         throw std::invalid_argument("Null element in branch");
                     }
@@ -64,7 +65,7 @@ namespace ps {
                 return total;
             }else if (m_connection_type == ConnectionType::Parallel){
                 std::complex<double> admittance_sum{0,0};
-                for (const Element* el : m_elements_collection){
+                for (const auto& el : m_elements_collection){
                     if (el == nullptr){
                         throw std::invalid_argument("Null element in branch");
                     }
@@ -99,27 +100,37 @@ namespace ps {
                 return false;
             }
             for (std::size_t i = 0; i < m_elements_collection.size(); ++i) {
-                const Element* first_branch = m_elements_collection[i];
-                const Element* second_branch = other_branch->m_elements_collection[i];
-                if (first_branch == second_branch) {
+                const auto first_el = m_elements_collection[i];
+                const auto second_el = other_branch->m_elements_collection[i];
+                if (first_el == second_el) {
                     continue;
                 }
-                if (first_branch == nullptr || second_branch == nullptr) {
+                if (first_el == nullptr || second_el == nullptr) {
                     return false;
                 }
-                if (!(first_branch->equals(*second_branch))) {
+                if (!(first_el->equals(*second_el))) {
                     return false;
                 }
             }
             return true;
         }
+
+        std::unique_ptr<Element> clone() const override {
+            return std::make_unique<Branch>(*this);
+        }
     };
 
-    Branch operator+(const Element& el1, const Element& el2) {
-        return Branch(ConnectionType::Series, &el1, &el2);
+    inline Branch operator+(const Element& el1, const Element& el2) {
+        return Branch(
+            ConnectionType::Series, 
+            std::shared_ptr<const Element>(el1.clone()),
+            std::shared_ptr<const Element>(el2.clone()));
     }
 
-    Branch operator|(const Element& el1, const Element& el2) {
-        return Branch(ConnectionType::Parallel, &el1, &el2);
+    inline Branch operator|(const Element& el1, const Element& el2) {
+        return Branch(
+            ConnectionType::Parallel, 
+            std::shared_ptr<const Element>(el1.clone()),
+            std::shared_ptr<const Element>(el2.clone()));
     }
 }

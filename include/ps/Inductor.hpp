@@ -4,6 +4,7 @@
 #include <complex>
 #include <numbers>
 #include <cmath>
+#include <memory>
 
 namespace ps {
     class Inductor : public PassiveElement{
@@ -31,6 +32,10 @@ namespace ps {
                 return false;
             }
             return isEqualValue(*other_element);
+        }
+
+        std::unique_ptr<Element> clone() const override {
+            return std::make_unique<Inductor>(*this);
         }
     };
 }

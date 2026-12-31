@@ -31,10 +31,10 @@ int main() {
     ps::Branch r123 = r12 | r3;
     std::cout << "R123 Z = " << r123.impedance(freq) <<std::endl;
     
-    //ps::Branch r4 = (r1 + r2) | r3;
-    //std::cout << "R4 Z = " << r4.impedance(freq) <<std::endl;
-    //std::cout << "R4 empty = " << r4.is_empty() <<std::endl;
-    //std::cout << "R4 size = " << r4.size() <<std::endl;
+    ps::Branch r4 = (r1 + r2) | r3;
+    std::cout << "R4 Z = " << r4.impedance(freq) <<std::endl;
+    std::cout << "R4 empty = " << r4.is_empty() <<std::endl;
+    std::cout << "R4 size = " << r4.size() <<std::endl;
 
     for (ps::Element* el : elements) {
         delete el;
