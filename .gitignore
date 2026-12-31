@@ -1,0 +1,6 @@
+# Compilation Files
+build/
+build-cmake/
+
+# Editor VSC
+.vscode/
